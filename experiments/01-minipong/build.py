@@ -5,8 +5,17 @@ import json
 from pathlib import Path
 from statistics import mean, stdev
 
-from atlas import BUDGETS, STEPS, TEST, Lookup, collect, episode, hit, planner, policies
-from followup import FRESH, boundary_episode
+from atlas import (
+    BUDGETS,
+    MAIN_ROUNDS,
+    SEEDS,
+    STEPS,
+    TEST,
+    collect,
+    episode,
+    hit,
+    policies,
+)
 
 HERE = Path(__file__).resolve().parent
 METHODS = (
@@ -26,8 +35,8 @@ def read(name):
 
 def summary(rows, method, rounds):
     group = [r for r in rows if r["method"] == method and int(r["episodes"]) == rounds]
-    assert len(group) == len(FRESH)
-    assert {int(r["seed"]) for r in group} == set(FRESH)
+    assert len(group) == len(SEEDS)
+    assert {int(r["seed"]) for r in group} == set(SEEDS)
     rates = [float(r["hit_rate"]) for r in group]
     for row, rate in zip(group, rates):
         bits = row["held_out_hits"]
@@ -45,11 +54,7 @@ def summary(rows, method, rounds):
 
 
 def paths(rows, seed):
-    log = collect(seed, 8)
-    agents = policies(log, seed)
-    agents["Boundary MPC"] = planner(
-        Lookup(log[:-1] + [boundary_episode(log[-1][0][0])])
-    )
+    agents = policies(collect(seed, MAIN_ROUNDS), seed)
     moves = []
     for name in METHODS:
         trials = [episode(s, agents[name]) for s in TEST]
@@ -64,20 +69,22 @@ def build():
     fixed = read("followup.csv")
     sweep = read("budgets.csv")
     indexed = {(int(r["seed"]), r["method"]): r for r in fixed}
-    assert len(fixed) == len(indexed) == len(FRESH) * len(METHODS)
-    assert len(sweep) == len(FRESH) * len(BUDGETS) * 5
+    assert len(fixed) == len(indexed) == len(SEEDS) * len(METHODS)
+    assert len(sweep) == len(SEEDS) * len(BUDGETS) * (len(METHODS) - 1)
     assert all(
-        r == indexed[int(r["seed"]), r["method"]] for r in sweep if r["episodes"] == "8"
+        r == indexed[int(r["seed"]), r["method"]]
+        for r in sweep
+        if int(r["episodes"]) == MAIN_ROUNDS
     )
     balls = ["".join(str(x[2][1]) for x in episode(s, lambda _: 0)) for s in TEST]
     data = {
-        "summary": [summary(fixed, m, 8) for m in METHODS],
+        "summary": [summary(fixed, m, MAIN_ROUNDS) for m in METHODS],
         "curve": {
             str(n): [summary(sweep, m, n) for m in METHODS[:-1]] for n in BUDGETS
         },
         "balls": [str(s[1]) + tail for s, tail in zip(TEST, balls)],
         "starts": [s[3] for s in TEST],
-        "runs": {str(seed): paths(indexed, seed) for seed in FRESH},
+        "runs": {str(seed): paths(indexed, seed) for seed in SEEDS},
         "csv": (HERE / "followup.csv").read_text(encoding="utf8"),
     }
     page = (HERE / "page.tpl").read_text(encoding="utf8")
@@ -89,7 +96,7 @@ def build():
         encoding="utf8",
     )
     print(
-        f"Verified {len(FRESH) * len(TEST) * len(METHODS):,} six-move traces against the CSV."
+        f"Verified {len(SEEDS) * len(TEST) * len(METHODS):,} six-move traces against the CSV."
     )
 
 

@@ -3,12 +3,14 @@
 import csv
 import random
 from functools import lru_cache
+from pathlib import Path
 from statistics import mean, stdev
 
 STEPS = 6
 ACTIONS = (0, -1, 1)  # Ties prefer staying, then moving toward lane zero.
 BUDGETS = (2, 8, 32, 128, 512)
-SEEDS = range(20)
+SEEDS = range(1000, 1100)
+MAIN_ROUNDS = 8
 EXTRA = 4
 
 
@@ -127,39 +129,30 @@ def planner(step):
     return act
 
 
-def diagnose(log, seed):
-    """Separately repair each part of the split model for diagnosis only."""
-    probe = [
-        ((1, y, v, p), a) for _, y, v, _ in TEST for p in range(9) for a in ACTIONS
-    ]
-    for variant in ("joint", "split", "true ball", "true paddle", "both true"):
-        m = Lookup(log, split=variant != "joint")
-        for s, a in probe:
-            _, y, v, p = s
-            _, Y, V, P = real(s, a)
-            if variant in ("true ball", "both true"):
-                m.ball[y, v] = Y, V
-            if variant in ("true paddle", "both true"):
-                m.catch[p, a] = P
-        act = planner(m)
-        yield {
-            "seed": seed,
-            "episodes": len(log),
-            "variant": variant,
-            "exact_next": mean(m(s, a) == real(s, a) for s, a in probe),
-            "hit_rate": mean(hit(episode(s, act)[-1][2]) for s in TEST),
-        }
+def boundary_episode(start):
+    """Visit the nearest wall, breaking the center tie toward lane 8, then return."""
+    direction = 1 if start[3] >= 4 else -1
+    distance = min(start[3], 8 - start[3])
+    return episode(
+        start, lambda s: direction if start[0] - s[0] < distance else -direction
+    )
 
 
 def policies(log, seed):
     model = Lookup(log)
-    return {
+    agents = {
         "Q replay": learn(log, seed),
         "Imagined Q": learn(log, seed, model),
         "Learned MPC": planner(model),
         "Known MPC": planner(real),
         "Joint MPC": planner(Lookup(log, split=False)),
     }
+
+    if len(log) == MAIN_ROUNDS:
+        # Same final start, but practice moving to the boundary.
+        directed = log[:-1] + [boundary_episode(log[-1][0][0])]
+        agents["Boundary MPC"] = planner(Lookup(directed))
+    return agents
 
 
 def evaluate(log, seed):
@@ -181,31 +174,55 @@ def evaluate(log, seed):
         }
 
 
+def contrast(records, treatment, reference):
+    """Normal approximation for the paired mean across independent training logs."""
+    a = {r["seed"]: r["hit_rate"] for r in records if r["method"] == treatment}
+    b = {r["seed"]: r["hit_rate"] for r in records if r["method"] == reference}
+    assert a.keys() == b.keys()
+    delta = [(a[i] - b[i]) * 100 for i in a]
+    gap = mean(delta)
+    half = 1.96 * stdev(delta) / len(delta) ** 0.5
+    print(
+        f"{treatment} vs {reference}   {gap:+.2f} pp   approx. 95% CI [{gap - half:.2f}, {gap + half:.2f}]"
+        f"   wins/ties/losses {sum(d > 0 for d in delta)}/{delta.count(0)}/{sum(d < 0 for d in delta)}"
+    )
+
+
 def benchmark():
-    rows = []
+    """Score each seed and budget once. Reuse the main rows for both reports."""
+    fixed, budgets = [], []
     for seed in SEEDS:
         log = collect(seed, max(BUDGETS))
         for n in BUDGETS:
-            rows.extend(evaluate(log[:n], seed))
-    return rows
+            for row in evaluate(log[:n], seed):
+                if n == MAIN_ROUNDS:
+                    fixed.append(row)
+                if row["method"] != "Boundary MPC":
+                    budgets.append(row)
+    return fixed, budgets
+
+
+def write_csv(path, rows):
+    with path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def report(records):
+    for method in dict.fromkeys(r["method"] for r in records):
+        group = [r for r in records if r["method"] == method]
+        print(
+            f"{method:15} {mean(r['hit_rate'] for r in group):7.3%}   {mean(r['model_calls_per_move'] for r in group):.2f} calls/move"
+        )
+    contrast(records, "Imagined Q", "Q replay")
+    contrast(records, "Learned MPC", "Joint MPC")
+    contrast(records, "Boundary MPC", "Learned MPC")
 
 
 if __name__ == "__main__":
-    rows = benchmark()
-    with open("results.csv", "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
-    repairs = [row for seed in SEEDS for row in diagnose(collect(seed, 8), seed)]
-    with open("diagnostics.csv", "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(repairs[0]))
-        writer.writeheader()
-        writer.writerows(repairs)
-    for n in BUDGETS:
-        for method in dict.fromkeys(r["method"] for r in rows):
-            selected = [r for r in rows if r["episodes"] == n and r["method"] == method]
-            rates = [r["hit_rate"] for r in selected]
-            calls = mean(r["model_calls_per_move"] for r in selected)
-            print(
-                f"{n:3} {method:14} {mean(rates):6.1%}   SD {stdev(rates):5.1%}   calls/move {calls:.1f}"
-            )
+    folder = Path(__file__).resolve().parent
+    fixed, budgets = benchmark()
+    write_csv(folder / "followup.csv", fixed)
+    write_csv(folder / "budgets.csv", budgets)
+    report(fixed)

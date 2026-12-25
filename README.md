@@ -2,38 +2,42 @@
 
 **World Model Atlas · Experiment 01 · MiniPong**
 
-[Interactive preview (owner access)](https://world-model-atlas-minipong.thrivingpuffin256.chatgpt.site) · [Download the standalone page](docs/index.html) · [Notebook](experiments/01-minipong/Atlas_01.ipynb) · [Protocol and code](experiments/01-minipong/)
+With 48 moves of practice, the agent that imagined new rounds caught **55 more balls in 1,600 attempts** than the agent that replayed old rounds. Both updated their scores 240 times.
+
+[Interactive viewer](docs/index.html) · [Notebook](experiments/01-minipong/Atlas_01.ipynb) · [Experiment code](experiments/01-minipong/atlas.py)
 
 ## Four ways to play
 
-| Method | How it chooses a move |
+Reinforcement learning (RL) uses rewards to learn which moves work. Model predictive control (MPC) plans ahead, takes one move, then plans again.
+
+| Policy | How it plays |
 |---|---|
-| Model-free RL | Replay recorded rounds to learn which moves earn a reward. Look up the highest score. |
-| Model-based RL | Learn how the ball and paddle move, practice new rounds in that model, then look up the highest score. |
-| Known MPC | Use the exact physics to search for a catch. Take one move and plan again. |
-| Learned MPC | Use the same search with physics learned from practice. |
+| Model-free RL | Replays recorded rounds to learn a score for each move. During play, it picks the highest score. |
+| Model-based RL | Learns how the ball and paddle move, then practices new rounds in that model. During play, it uses the same kind of score table. |
+| Known MPC | Gets the exact rules and searches for a sequence of moves that ends in a catch. |
+| Learned MPC | Runs the same search using rules it learned from practice. It assumes unfamiliar moves leave the paddle still. |
 
-RL means reinforcement learning. MPC means model predictive control.
+## The benchmark
 
-## Benchmark
+The ball bounces between lanes 0 and 8. The paddle can move up one lane, down one lane or stay still. **A catch counts only if the lanes match on move six.**
 
-A paddle has six moves to meet a bouncing ball. It can move up one lane, move down one or stay. A catch counts only when both are in the same lane on move six.
+- **Practice.** The three learners share eight random rounds of six moves. Known MPC needs no training. After 48 observed moves, each RL agent gets 192 extra updates from replay or imagination.
+- **Test.** We repeat training with 100 random seeds. Each time, every policy plays the same 16 starting positions held out of training. A stationary paddle catches one of the 16.
+- **Score.** We rank by catch rate. We also count how many future steps each policy predicts per move during play. Planning costs extra computation.
 
-Each learner sees **48 real practice moves** in the main comparison. Known MPC already has the rules. Each agent faces the same 16 held-out starts. We repeat training with 100 seeds and rank policies by catch rate across 1,600 attempts. A paddle that stays still catches 6.25%.
+## Two changes to learned MPC
 
-## Two variations
+**Joint MPC** stores ball and paddle motion together. The usual planner stores them separately, so it can reuse a paddle move even when the ball is in a different lane.
 
-**Joint MPC** remembers ball and paddle motion together. The usual learned planner stores them separately. **Edge practice** changes just the final practice round so the paddle visits the nearest wall.
+**Edge practice** changes only the eighth practice round. From the same starting position, the paddle visits the nearer wall and turns back. It still gets 48 moves.
 
-## Watch the policies
+## Watch the same ball six ways
 
-Open [the viewer](docs/index.html) using **Download raw file** and open the saved HTML in a browser. Select **Play all**. Switch between the two RL examples to see imagined practice help and hurt. In **Edge test**, watch the learned planner and the paddle that practiced at the wall.
+Download [index.html](docs/index.html) using **Download raw file**, then open it in a browser. No server is needed.
 
-![Recorded example of a miss and a catch after correcting the missing move](experiments/01-minipong/replay.svg)
+Select **Imagined practice wins** to start all six replays. Watch move three. The model-based agent starts moving toward lane 5, while the replay agent stays in lane 2. Try **Replay wins** to see the opposite outcome, or **Edge test** to compare the two practice routines.
 
-The diagram shows a separate diagnostic from the pilot. We manually supplied one missing transition. The edge-practice test on the website instead collects a real practice round.
-
-## Results
+## Results after 48 practice moves
 
 | Policy | Catches out of 1,600 | Catch rate | Predictions per move |
 |---|---:|---:|---:|
@@ -44,6 +48,21 @@ The diagram shows a separate diagnostic from the pilot. We manually supplied one
 | Joint MPC | 203 | 12.7% | 18.3 |
 | Edge practice | 1,312 | 82.0% | 38.7 |
 
-Imagined practice added **55 catches** with the same number of score updates. Planning caught more balls but used extra computation during play. The learned planner also benefits from knowing that ball motion is independent of the paddle.
+Changing one practice round gave learned MPC **67 extra catches**. Separating ball and paddle motion mattered even more. That assumption fits MiniPong because the paddle never changes the ball’s path.
+
+The viewer plots catch rate, planning cost and performance across five practice budgets. In the data, **Q replay** is model-free RL, **Imagined Q** is model-based RL and **Boundary MPC** is edge practice. We tested edge practice only at 48 moves.
 
 [48-move results](experiments/01-minipong/followup.csv) · [Five practice budgets](experiments/01-minipong/budgets.csv)
+
+## Run it yourself
+
+From the repository root, use Python 3.12 on CPU. No packages are required.
+
+```sh
+cd experiments/01-minipong
+python atlas.py
+python build.py
+python -m unittest -v
+```
+
+`atlas.py` regenerates both CSVs. `build.py` checks all 9,600 replays against the results and writes [docs/index.html](docs/index.html).

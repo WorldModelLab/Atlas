@@ -1,15 +1,18 @@
 import unittest
 
 from atlas import (
+    SEEDS,
     TEST,
     TRAIN,
     Lookup,
+    boundary_episode,
     collect,
-    diagnose,
     episode,
+    evaluate,
     hit,
     learn,
     planner,
+    policies,
     real,
 )
 
@@ -66,7 +69,35 @@ class Checks(unittest.TestCase):
         self.assertEqual(hit(episode(s, planner(model))[-1][-1]), 0)
         model.catch[7, 1] = 8
         self.assertEqual(hit(episode(s, planner(model))[-1][-1]), 1)
-        self.assertEqual(list(diagnose(collect(1, 8), 1))[-1]["hit_rate"], 1)
+
+    def test_data_budget(self):
+        self.assertNotIn("Boundary MPC", policies(collect(1000, 2), 1000))
+        for seed in SEEDS:
+            log = collect(seed, 8)
+            probe = boundary_episode(log[-1][0][0])
+            self.assertEqual(probe[0][0], log[-1][0][0])
+            self.assertEqual(len(probe), len(log[-1]))
+            self.assertEqual(
+                [s[:3] for s, _, _ in probe], [s[:3] for s, _, _ in log[-1]]
+            )
+
+    def test_edge_rule(self):
+        for start in TRAIN:
+            path = boundary_episode(start)
+            edge = 8 if start[3] >= 4 else 0
+            self.assertEqual(path[abs(start[3] - edge) - 1][-1][3], edge)
+            self.assertTrue(any(a != path[0][1] for _, a, _ in path))
+
+    def test_demo(self):
+        rows = {r["method"]: r for r in evaluate(collect(1000, 8), 1000)}
+        self.assertEqual(rows["Q replay"]["q_updates"], rows["Imagined Q"]["q_updates"])
+        self.assertEqual(len(rows["Q replay"]["held_out_hits"]), len(TEST))
+        for a, b, index in [
+            ("Q replay", "Imagined Q", 5),
+            ("Learned MPC", "Boundary MPC", 2),
+        ]:
+            self.assertEqual(rows[a]["held_out_hits"][index], "0")
+            self.assertEqual(rows[b]["held_out_hits"][index], "1")
 
 
 if __name__ == "__main__":
