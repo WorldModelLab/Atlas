@@ -4,7 +4,7 @@
 
 With 48 moves of practice, the agent that imagined new rounds caught **55 more balls in 1,600 attempts** than the agent that replayed old rounds. Both updated their scores 240 times.
 
-[Interactive viewer](docs/index.html) · [Notebook](experiments/01-minipong/Atlas_01.ipynb) · [Experiment code](experiments/01-minipong/atlas.py)
+[**Explore the interactive experiment**](https://worldmodellab.github.io/Atlas/) · [Notebook](experiments/01-minipong/Atlas_01.ipynb) · [Experiment code](experiments/01-minipong/atlas.py)
 
 ## Four ways to play
 
@@ -33,9 +33,7 @@ The ball bounces between lanes 0 and 8. The paddle can move up one lane, down on
 
 ## Watch the same ball six ways
 
-Download [index.html](docs/index.html) using **Download raw file**, then open it in a browser. No server is needed.
-
-Select **Imagined practice wins** to start all six replays. Watch move three. The model-based agent starts moving toward lane 5, while the replay agent stays in lane 2. Try **Replay wins** to see the opposite outcome, or **Edge test** to compare the two practice routines.
+[Open the live replays](https://worldmodellab.github.io/Atlas/#replays) and select **Imagined practice wins** to start all six replays. Watch move three. The model-based agent starts moving toward lane 5, while the replay agent stays in lane 2. Try **Replay wins** to see the opposite outcome, or **Edge test** to compare the two practice routines.
 
 ## Results after 48 practice moves
 
@@ -50,7 +48,7 @@ Select **Imagined practice wins** to start all six replays. Watch move three. Th
 
 Changing one practice round gave learned MPC **67 extra catches**. Separating ball and paddle motion mattered even more. That assumption fits MiniPong because the paddle never changes the ball’s path.
 
-The viewer plots catch rate, planning cost and performance across five practice budgets. In the data, **Q replay** is model-free RL, **Imagined Q** is model-based RL and **Boundary MPC** is edge practice. We tested edge practice only at 48 moves.
+[Compare the graphs](https://worldmodellab.github.io/Atlas/#results) to see catch rates, planning costs and how performance changes across five practice budgets. In the data, **Q replay** is model-free RL, **Imagined Q** is model-based RL and **Boundary MPC** is edge practice. We tested edge practice only at 48 moves.
 
 [48-move results](experiments/01-minipong/followup.csv) · [Five practice budgets](experiments/01-minipong/budgets.csv)
 
@@ -65,4 +63,4 @@ python build.py
 python -m unittest -v
 ```
 
-`atlas.py` regenerates both CSVs. `build.py` checks all 9,600 replays against the results and writes [docs/index.html](docs/index.html).
+`atlas.py` regenerates both CSVs. `build.py` checks all 9,600 replays against the results and rebuilds the interactive viewer in `docs/`.
