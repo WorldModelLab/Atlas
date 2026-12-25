@@ -142,6 +142,11 @@ td,th{padding:10px 5px;border-bottom:1px solid var(--line)}td:first-child,th:fir
 <div class="scroll"><table><thead id="tHead"></thead><tbody id="tBody"></tbody></table></div>
 <p class="small" style="margin-top:12px">Columns show real practice moves. Known MPC always uses the exact rules. Edge practice was tested only at 48 moves. For a simple baseline, a paddle that never moves catches one of the 16 starts (6.25%). The same starts recur, so the 1,600 attempts per method represent 100 training runs. The results apply to this small, fully visible task.</p><div class="downloads"><a id="raw" download="followup.csv">Per-run results CSV</a><a id="agg" download="summary.csv">Graph data CSV</a></div>
 </details></section>
+<section id="conclusion"><h2>Conclusion</h2>
+<p style="margin-top:14px">Can a paddle get more out of the same 48 practice moves? In Pong, imagined practice produced 55 more catches than replay across 1,600 attempts. It helped on 43 of 100 training seeds, tied on 54 and hurt on 3.</p>
+<p style="margin-top:14px">The agent that practiced in the model caught 11.4% of the balls. The agent that used the same model to plan during play caught 77.8%, but it needed about 37.5 predictions per move.</p>
+<p style="margin-top:14px">What the paddle practiced mattered too. Replacing one random round with a trip to the wall gave the planner 67 more catches. We chose that drill by hand. Could the agent figure out which move it needs to practice on its own?</p>
+</section>
 <footer><span>World Model Lab · Pong</span><a href="#methods">Back to methods</a></footer>
 </main>
 <script>

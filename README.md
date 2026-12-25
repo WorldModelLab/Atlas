@@ -76,6 +76,14 @@ Changing one practice round gave learned MPC **67 extra catches**. Separating ba
 
 In the CSV files, `Q replay` means model-free RL, `Imagined Q` means model-based RL and `Boundary MPC` means edge practice.
 
+## Conclusion
+
+Can a paddle get more out of the same 48 practice moves? In Pong, imagined practice produced 55 more catches than replay across 1,600 attempts. It helped on 43 of 100 training seeds, tied on 54 and hurt on 3.
+
+The agent that practiced in the model caught 11.4% of the balls. The agent that used the same model to plan during play caught 77.8%, but it needed about 37.5 predictions per move.
+
+What the paddle practiced mattered too. Replacing one random round with a trip to the wall gave the planner 67 more catches. We chose that drill by hand. Could the agent figure out which move it needs to practice on its own?
+
 ## Run it yourself
 
 From the repository root, use Python 3.12 on CPU. No packages are required.
