@@ -169,7 +169,7 @@ def evaluate(log, seed):
         yield {
             "seed": seed,
             "episodes": len(log),
-            "real_steps": len(log) * STEPS,
+            "real_steps": 0 if method == "Known MPC" else len(log) * STEPS,
             "method": method,
             "hit_rate": wins.count("1") / len(TEST),
             "q_updates": (EXTRA + 1) * len(log) * STEPS if "Q" in method else 0,

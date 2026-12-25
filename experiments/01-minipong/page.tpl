@@ -1,70 +1,151 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The World Model Atlas · 01</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Watch six MiniPong policies play the same ball. Compare learning from replay, simulated practice and planning.">
+<title>When does imagining help you catch a ball? · World Model Atlas</title>
 <style>
-*{box-sizing:border-box}body{background:#f5f4ef;color:#1c2828;font:16px/1.48 system-ui,sans-serif;margin:0}main{max-width:1140px;margin:auto;padding:0 5% 42px}header,nav,.flex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #b9bfbb;padding:22px 0}nav{gap:20px;font-size:14px}a{color:inherit;text-underline-offset:4px}nav a{text-decoration:none}header b{letter-spacing:-.6px}.mono,small,button,.tag{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.035em}small,.tag{text-transform:uppercase}.tag{color:#244bd1}section{padding:44px 0;border-bottom:1px solid #b9bfbb}h1,h2,h3,p{margin:0}h1,h2{font:normal clamp(45px,6.4vw,82px)/1.02 Georgia,serif;letter-spacing:-.055em;margin:16px 0 18px}h2{font-size:clamp(33px,4vw,47px)}p{max-width:710px;color:#465351;margin:10px 0}.hero,.cols{display:grid;grid-template-columns:1.18fr 1fr;gap:40px;align-items:center}em{color:#224cda}button,.download{color:inherit;border:1px solid #b6beb8;border-radius:6px;background:transparent;padding:8px 12px;cursor:pointer;letter-spacing:0}button:hover,.download:hover{border-color:currentColor}button[aria-pressed=true],.primary{background:#254bda;color:white;border-color:#254bda}.surface{background:#fffef9;border:1px solid #d5d8d0;border-radius:14px;padding:22px}.plot{background:#162d2c;border-radius:15px;padding:22px;color:#e0efe8}.plot svg{display:block;width:100%;margin:15px 0}.plot button{border-color:#7e9590}.plot button[aria-pressed=true]{background:#c1f57c;color:#142522;border-color:#c1f57c}input{width:100%;accent-color:#b0ef63}.faint{font-size:14px;color:#576662}.choices{display:flex;gap:5px;flex-wrap:wrap}.metric{display:grid;grid-template-columns:130px 1fr 66px;align-items:center;gap:10px;margin-top:16px;font-size:14px}.metric b{text-align:right;font-variant-numeric:tabular-nums}.track{height:15px;background:#e9eae4;border-radius:3px;overflow:hidden}.bar{height:100%;background:#2650d6}.metric:nth-child(4) .bar{background:#91a89d}.metric:nth-child(5) .bar{background:#c97038}.cols{align-items:start;grid-template-columns:1.23fr 1fr;gap:25px;margin-top:22px}.hint{background:#ecebe3;border-radius:10px;padding:18px}.hint p{font-size:15px}summary{cursor:pointer;font-weight:600;padding:15px 0 5px}table{border-collapse:collapse;width:100%;font-size:14px;text-align:right;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #dadcd5;padding:10px 3px}th:first-child,td:first-child{text-align:left}#models{display:grid;grid-template-columns:1fr 1fr;gap:7px}#models button{text-align:left}dt{font:600 12px monospace;color:#52635f;text-transform:uppercase}dd{margin:2px 0 13px}.download{display:inline-block;text-decoration:none;font-size:14px;margin:15px 4px 0 0}footer{margin-top:20px}h3{font-size:21px;letter-spacing:-.03em}button:focus-visible,a:focus-visible{outline:3px solid #e89745;outline-offset:2px}
-@media(max-width:810px){.cols,.hero{grid-template-columns:1fr;gap:20px}.plot{padding:17px}.metric{grid-template-columns:104px 1fr 54px;gap:6px;font-size:13px}.surface{padding:15px}section{padding:30px 0}.choices button{padding:7px 9px}header{padding:14px 0}table{font-size:12px}nav{font-size:13px}}
-button{font-size:14px}#time{cursor:pointer}.plot .flex{gap:8px}@media(max-width:500px){.plot button{padding:7px 8px}nav{gap:14px}}
-</style><main>
-<header><b>◒ &nbsp; The World Model Atlas</b><nav><a href="#lab">Replay</a><a href="#runs">Results</a><a href="#map">Eight models</a><a href="https://github.com/WorldModelLab/Atlas">GitHub</a></nav></header>
-<section id="lab" class="hero"><div><div class="tag">Experiment 01 &nbsp; / &nbsp; MiniPong</div>
-<h1>It saw the ball.<br><em>Why did it miss?</em></h1>
-<p>Six ticks. Nine lanes. One point if the paddle meets the ball on the last tick.</p>
-<p>This planner knew where the ball would land. It had never seen the paddle move from lane 7 to 8, so it assumed the paddle would stay in 7. Every plan looked hopeless.</p>
-<p><b>Supply that one move.</b> Watch when the planner starts moving.</p>
+:root{--ink:#132e2c;--dim:#475e5c;--blue:#244bba;--paper:#faf9f4;--line:#ced8d1;--green:#c5ef84;--night:#10322f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+main{width:min(1060px,91%);margin:auto}
+a{color:var(--blue);text-underline-offset:4px}
+header,footer,nav,.row,.controls,.tools,.legend{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{border-bottom:1px solid var(--line);padding:22px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:730;letter-spacing:-.035em;font-size:1.1rem}
+nav{font-size:.92rem;gap:23px}nav a{text-decoration:none;color:inherit}nav a:hover{text-decoration:underline}
+section{padding:44px 0;border-bottom:1px solid var(--line)}#methods{padding-top:43px}
+h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;line-height:1.05}
+h1{font-size:clamp(2.75rem,6vw,5rem);margin:14px 0 24px}h1 em{color:var(--blue)}
+h2{font-size:clamp(2.1rem,4.25vw,3.3rem);margin:9px 0 18px}
+h3{font-size:1.15rem;letter-spacing:-.025em;line-height:1.35}
+p{color:var(--dim);max-width:760px}strong{color:var(--ink)}
+small,.label{font:600 .8rem/1.45 ui-monospace,monospace;letter-spacing:.065em;text-transform:uppercase}.label{color:var(--blue)}
+#methods .lead{font-size:1.12rem;max-width:815px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:42px;row-gap:20px;margin-top:25px}
+.method{border-top:2px solid var(--c);padding-top:15px;display:grid;grid-template-columns:52px 1fr;align-items:start;gap:14px}
+.method svg{color:var(--c);background:#eeefe9;border-radius:12px;width:52px;height:52px}
+.method p,.grid p{margin-top:6px}
+small{color:var(--dim)}.small{color:var(--dim);font-size:.91rem;line-height:1.55}
+summary{cursor:pointer;font-weight:620;padding:14px 0}
+details{margin-top:18px;border-top:1px solid var(--line)}
+details p{margin:0 0 12px}
+button,select{font:inherit;font-size:.92rem;font-weight:580;cursor:pointer;background:#fffefa;border:1px solid #afbeb6;color:inherit;border-radius:8px;padding:8px 13px;max-width:100%}
+button:hover,select:hover{border-color:currentColor}
+button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #eb8a35;outline-offset:3px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin:22px 0}
+.facts article{border-left:2px solid #bbcabe;padding-left:17px}
+.facts p{margin-top:6px}.facts b{font-size:1.2rem;letter-spacing:-.03em}
+#variants .grid{margin-top:0}
+#paperInfo{margin-top:15px;display:grid;grid-template-columns:1fr 1fr;gap:14px 30px}
+#paperInfo p{margin:3px 0}.tools{justify-content:flex-start;gap:9px;margin:14px 0}
+.showcase{background:var(--night);color:#f7fbf6;padding:clamp(14px,2.4vw,28px);border-radius:16px;margin-top:24px}
+.showcase small,.showcase p{color:#c5dad3}
+.showcase .tools{margin:0}.showcase .tools label{font-size:.9rem}
+.showcase select{color:#fff;background:#204640;border:1px solid #74938b;padding:6px 9px}
+.showcase button{border:1px solid #779c93;background:transparent;color:white}
+.showcase button[aria-pressed=true],#play{background:var(--green);border-color:var(--green);color:#183932}
+.courts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:19px 23px;margin:22px 0}
+.court{min-width:0;border-top:1px solid #49706a;padding-top:13px}
+.court .row{gap:5px}.court b{font-size:1rem}.court svg{display:block;width:100%;max-height:164px;margin:7px auto}
+.court output{font-size:.88rem;font-weight:600;color:#d0dfda}
+.caption{display:flex;justify-content:space-between;gap:6px;color:#cee1da;font-size:.9rem;font-variant-numeric:tabular-nums}
+.controls{border-top:1px solid #49706a;padding-top:18px}.controls input{flex:1;min-width:76px;accent-color:var(--green);cursor:pointer}.controls output{font-variant-numeric:tabular-nums}
+#play{min-width:88px}.showcase .legend{font-size:.9rem;justify-content:flex-start;color:#d5e3df;margin-top:13px}
+.showcase .legend b{color:var(--green)}.showcase .tools button{font-size:.88rem;padding:7px 10px}
+.chartgrid{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:22px}
+figure{margin:0;min-width:0}.bars{display:grid;gap:13px;margin-top:16px}
+.barRow{display:grid;grid-template-columns:minmax(108px,auto) 1fr 61px;gap:10px;align-items:center;font-size:.91rem}
+.barRow strong{text-align:right;font-variant-numeric:tabular-nums}.bar{height:12px;background:#e3e8e1;border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c)}
+#curve{display:block;width:100%;margin:20px 0 5px;max-height:325px}.legend{justify-content:flex-start;gap:8px 19px}
+#keys button{background:transparent;font-size:.9rem;border-color:transparent;color:var(--ink);padding:4px 0;display:inline-flex;align-items:center;gap:7px}
+#keys button:before{content:'';background:var(--c);height:4px;width:19px}#keys button[aria-pressed=false]{text-decoration:line-through;color:#6d7772}
+#keys button[aria-pressed=false]:before{background:#bfccc4}
+#budgetText{margin-top:14px}.result{margin-top:24px;padding:18px 22px;background:#e9eee5;border-radius:10px}.result p{max-width:none}
+table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums;font-size:.92rem}
+td,th{padding:10px 5px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+.scroll{overflow-x:auto}footer{font-size:.94rem;padding:20px 0 40px}.downloads{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:800px){.grid,.chartgrid{grid-template-columns:1fr;gap:20px}.facts{grid-template-columns:1fr;gap:17px}.method{grid-template-columns:42px 1fr}.method svg{width:42px;height:42px}section,#methods{padding:30px 0}nav{gap:14px}.chartgrid{gap:30px}.courts{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}}
+@media(max-width:570px){#paperInfo{grid-template-columns:1fr}.courts{gap:12px}.court .row{display:grid;gap:2px}.court .row b{font-size:.88rem}.court .row output,.court .caption{font-size:.8rem}.court svg{max-height:138px}.court{padding-top:8px}header{padding:16px 0}nav a{font-size:.85rem}.controls{position:sticky;bottom:0;background:var(--night);padding:12px 0;z-index:1}.showcase .tools{gap:7px}.showcase select{padding:5px}.barRow{grid-template-columns:110px 1fr 55px;font-size:.85rem;gap:6px}.controls output{font-size:.9rem}.showcase .tools button{padding:6px 8px}.method .small{font-size:.89rem}.tools{gap:5px}button{padding:8px 10px}.showcase .row{gap:9px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M2 21 10 11 18 19 26 8" fill="none" stroke="#234cb5" stroke-width="2.5"/><circle cx="26" cy="8" r="4" fill="#234cb5"/><path d="M16 25h12" stroke="#173534" stroke-width="4"/></svg>World Model Atlas</div>
+<nav><a href="#methods">Methods</a><a href="#benchmark">Benchmark</a><a href="#replays">Replays</a><a href="#results">Graphs</a></nav></header>
+<section id="methods">
+<div class="label">Experiment 01 &nbsp; / &nbsp; MiniPong</div>
+<h1>When does imagining<br> help you <em>catch a ball?</em></h1>
+<p class="lead">A paddle has six moves to meet a bouncing ball. Four agents play. Two learn which move to make through reinforcement learning (RL). Two use model predictive control (MPC) to plan before each move.</p>
+<div class="grid">
+<article class="method" style="--c:#b45320">
+<svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 16a16 16 0 1 1-3 15M12 7v11h11"/><path d="M20 32v-5m6 5V18m6 14v-9" stroke-width="3"/></svg>
+<div><h3>Model-free RL</h3><p>It learns a score for each move by replaying past rounds. During a game it looks up the scores for this situation and takes the best move.</p></div></article>
+<article class="method" style="--c:#3054c4">
+<svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="27" r="4"/><path d="M16 26 35 12M16 27h19M16 28l19 12" stroke-dasharray="4 3"/><circle cx="39" cy="12" r="3"/><circle cx="39" cy="27" r="3" fill="currentColor"/><circle cx="39" cy="41" r="3"/></svg>
+<div><h3>Model-based RL</h3><p>It learns how the ball and paddle move. It uses that model to practice new rounds, then plays using the same kind of score table as the first agent.</p></div></article>
+<article class="method" style="--c:#79549b">
+<svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 12h38M7 40h38M9 30l15-18 16 19"/><circle cx="9" cy="30" r="3" fill="currentColor"/><path d="M42 23v13" stroke-width="4"/></svg>
+<div><h3>Known MPC</h3><p>It gets the exact rules. It checks possible futures, takes one move and plans again. This shows what a planner can achieve with perfect physics.</p></div></article>
+<article class="method" style="--c:#007463">
+<svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 12h38M7 40h38M9 30l15-18 16 19" stroke-dasharray="4 3"/><circle cx="9" cy="30" r="3" fill="currentColor"/><path d="M42 23v13" stroke-width="4"/></svg>
+<div><h3>Learned MPC</h3><p>It uses the same search with rules learned from practice. If it never saw a move work, it may wrongly predict that the paddle will stay still.</p></div></article>
 </div>
-<div class="plot"><div class="flex"><small>Seed 00 · Start 03</small><small id="score"></small></div><svg viewBox="0 0 360 225" role="img" aria-label="Recorded ball and paddle lanes over six ticks" id="replay"></svg>
-<div class="flex"><small>● &nbsp;Ball &nbsp; ▬ &nbsp;Paddle</small><small id="tick"></small></div>
-<input id="time" type="range" min="0" max="6" value="6" aria-label="Replay tick">
-<div class="flex" style="margin-top:12px"><div class="choices"><button id="orig">Original</button><button id="repair">Add 7 → 8</button></div><button id="play">▶ Replay</button></div></div></section>
-<section id="runs"><div class="tag">Measured results &nbsp; / &nbsp; 20 training seeds</div><h2>How much experience is enough?</h2>
-<p>Each learner gets the same random episodes. We test on 16 fixed starts outside the training set. Change the training budget to compare catch rates.</p>
-<div class="cols"><div class="surface"><div class="flex"><small>Episodes</small><div id="budgets" class="choices"></div></div><div id="bars" aria-live="polite"></div>
-<p class="faint" id="cost"></p></div><div class="hint"><h3 id="gap"></h3><p id="lesson"></p><p>The split model remembers ball motion and paddle motion separately. It can reuse a move in a new situation. The joint model needs to have seen the whole combination.</p><small>43 possible keys vs 432</small></div></div>
-<details><summary>Protocol, variability and compute</summary>
-<p>Each seed produces a log of 512 random six-step episodes. Smaller budgets use prefixes. Of 80 possible starts, one paddle position per ball phase is reserved for testing. The state includes ball lane, direction, paddle lane and time left. All starts are solvable.</p>
-<p><b>Q replay</b> learns action values from real examples plus four extra replay episodes per logged episode. <b>Imagined Q</b> spends the same extra updates on random trajectories from the split model. Both process episodes backward. Unseen states have zero values, so both stay still on the first tick of every test start.</p>
-<p><b>Learned MPC</b> searches to the deadline using the split model and replans each tick. <b>Known MPC</b> has privileged access to the true dynamics and needs no data. <b>Joint MPC</b> changes only the learned transition table. Missing entries hold still. Ties favor staying, then moving toward lane zero.</p>
-<p>Every learner knows the reward. Splitting the table gives the planner a correct assumption about this task. Compute varies. The figures below use sample standard deviations across logs and count model transitions during planning. The 16 starts repeat across seeds.</p><table><thead><tr><th>Method</th><th>SD (pp)</th><th>Q updates</th><th>Calls / move</th></tr></thead><tbody id="stats"></tbody></table>
-<a class="download" id="csv" download="results.csv">Download results</a><a class="download" id="diag" download="diagnostics.csv">Download diagnostics</a></details></section>
-<section><div class="tag">Error analysis &nbsp; / &nbsp; 8 episodes</div><h2>Which mistake costs more?</h2><div class="cols" style="margin-top:0"><div>
-<p>Replace just one part of the split model with the true rule. Fixing the paddle raised catches by <b>15.6 percentage points</b>. Fixing the ball raised them by <b>3.8 points</b>.</p>
-<p class="faint">This check gives the planner extra information. The replay above shows one selected failure and a single corrected entry. This table replaces whole components and averages across all 20 logs.</p>
-</div><div><table><thead><tr><th>Dynamics</th><th>Next state</th><th>Catch</th></tr></thead><tbody id="repairs"></tbody></table><p class="faint">Next-state accuracy uses all 432 possible keys. Catch rate uses the 16 reserved starts.</p></div></div></section>
-<section id="map"><div class="tag">Paper guide &nbsp; / &nbsp; From learning to acting to imagining</div><h2>Eight models, four questions.</h2>
-<p>Use these four dials to read the papers. These systems have different jobs. The experiment above uses small lookup tables and measures none of these checkpoints.</p>
-<div class="cols"><div><div id="models"></div><p class="faint">A renderer shows a possible future. A simulator predicts how actions change it. A planner chooses what to do. One system can serve more than one role.</p><a href="https://pods.vizuara.ai/courses/build-a-world-model/what-is-a-world-model/article">Vizuara’s introduction</a></div><div class="surface" id="paper" aria-live="polite"></div></div></section>
-<footer class="flex"><small>World Model Atlas &nbsp; / &nbsp; Pilot 01</small><a href="#lab">Back to replay</a></footer></main>
+</section>
+<section id="benchmark">
+<div class="label">Benchmark</div><h2>One test for every policy</h2>
+<p>A policy is the rule an agent uses to choose a move. The ball travels one lane per turn and bounces at lanes 0 and 8. The paddle can go up one lane, go down one lane or stay still.</p>
+<div class="facts">
+<article><b>48 practice moves</b><p>The three learners see the same eight random rounds of six moves. Known MPC needs no training.</p></article>
+<article><b>16 test starts</b><p>Each agent plays the same 16 starting positions held out of training. A catch counts only if the lanes match on move six.</p></article>
+<article><b>1,600 attempts</b><p>We repeat training 100 times with different random choices. Each time we reuse the 16 test starts.</p></article>
+</div>
+<p><strong>We rank by catch rate</strong> — catches divided by attempts. We also measure how performance changes with more practice and how many predictions each planner makes per move.</p>
+<details><summary>What stays the same?</summary><p>Both RL agents update their scores 240 times. They first use 48 observed moves. For the other 192 updates, one replays those observations and the other simulates new moves. Both use zero for unknown scores and stay still on a tie when staying is among the best moves. Both stay still on the first move of every unseen test start.</p>
+<p>Both MPC agents search through move six, reusing identical futures within a decision. We match real practice data across learners. Search takes additional computation. A model call counts one predicted step during play. Zero calls still requires a score lookup.</p></details>
+</section>
+<section id="variants"><div class="label">Other models</div><h2>Two changes to learned MPC</h2>
+<div class="grid"><article><h3>Joint MPC</h3><p>Learned MPC remembers ball and paddle motion separately. Joint MPC stores the whole situation together. A move learned with the ball in lane 3 may be missing when the ball is in lane 4.</p></article>
+<article><h3>Edge practice</h3><p>Only the final practice round changes. The paddle starts in the same place, visits the nearest wall, then turns back. Can it learn a rare move without taking extra steps?</p></article></div>
+<details><summary>Four dials for reading a model</summary>
+<p>Choose a method and ask four questions about it. The eight published systems below are reading examples. Only the six MiniPong policies appear in the tests.</p>
+<label for="design">Method </label><select id="design"></select><div id="paperInfo"></div><div id="source"></div></details>
+</section>
+<section id="replays"><div class="label">Recorded play</div><h2>Watch the same ball six ways</h2>
+<p>Press play to run all six policies together. The ball travels from left to right. Watch when each paddle starts moving.</p>
+<div class="showcase">
+<div class="row"><div class="tools"><button id="sampleA">Imagined practice wins</button><button id="sampleB">Replay wins</button><button id="sampleC">Edge test</button></div>
+<div class="tools"><label>Seed <select id="seed"></select></label><label>Start <select id="start"></select></label></div></div>
+<div class="legend"><span><b>●</b> Ball</span><span>▮ Paddle</span><span>Seed selects the practice rounds.</span></div>
+<div id="courts" class="courts"></div>
+<div class="controls"><button id="play">Play all</button><input id="tick" type="range" min="0" max="6" step="1" value="0" aria-label="Move for all six agents"><output id="clock" for="tick">Move 0 of 6</output></div>
+<p id="story" class="small" aria-live="polite"></p>
+</div>
+<p class="small" style="margin-top:12px">The first two examples compare the RL agents. The edge test compares learned MPC before and after changing the last practice round. Each example comes from the 48-move benchmark.</p>
+</section>
+<section id="results">
+<div class="label">Results</div><h2>Which approach catches more?</h2>
+<p>Each bar averages 100 training runs. The first four are the main comparison. The last two show what changed when we adjusted the model or its practice.</p>
+<div class="chartgrid">
+<figure><h3>Catch rate</h3><figcaption class="small">Higher is better · 48 practice moves</figcaption><div class="bars" id="rates"></div></figure>
+<figure><h3>Predictions per move</h3><figcaption class="small">Lower means fewer calls during play</figcaption><div class="bars" id="cost"></div></figure>
+</div>
+<div class="result"><p id="takeaway"></p></div>
+<h3 style="margin-top:32px">How much practice does each method need?</h3>
+<p class="small">Each point uses the same 100 seeds. The dashed purple line shows known MPC, which requires no training. Each step along the horizontal axis gives the learners four times as much practice. Select a method to hide or show its line.</p>
+<div class="legend" id="keys" style="margin:14px 0"></div>
+<svg id="curve" role="img" aria-label="Catch rate versus environment moves at five budgets. Exact values are in the table below."></svg>
+<div class="tools" id="budgets" aria-label="Select a training budget"></div><p id="budgetText"></p>
+<details><summary>Check the numbers and download the data</summary>
+<div class="scroll"><table><thead id="tHead"></thead><tbody id="tBody"></tbody></table></div>
+<p class="small" style="margin-top:12px">Columns show real practice moves. Known MPC always uses the exact rules. Edge practice was tested only at 48 moves. For a simple baseline, a paddle that never moves catches one of the 16 starts (6.25%). The same starts recur, so the 1,600 attempts per method represent 100 training runs. The results apply to this small, fully visible task.</p><div class="downloads"><a id="raw" download="followup.csv">Per-run results CSV</a><a id="agg" download="summary.csv">Graph data CSV</a></div>
+</details></section>
+<footer><span>World Model Lab · MiniPong</span><a href="#methods">Back to methods</a></footer>
+</main>
 <script>
-const data=__DATA__, $=s=>document.getElementById(s),pct=x=>(x*100+1e-9).toFixed(1)+'%', avg=x=>x.reduce((a,b)=>a+b,0)/x.length;
-let patch=0,t=6,timer;
-function draw(){
- const paths=data.paths[patch],x=i=>26+i*38,y=i=>179-18*i;
- $('orig').setAttribute('aria-pressed',patch===0);$('repair').setAttribute('aria-pressed',patch===1);
- $('score').textContent=t===6?(paths[t][0]===paths[t][1]?'Caught':'Missed'):'In motion';
- $('score').style.color=t<6?'white':patch?'#c1f57c':'#ffad83';
- $('tick').textContent='Tick '+t+' / 6';$('time').value=t;
- let s='';
- for(let i=0;i<9;i++)s+='<path d="M10 '+y(i)+'H350" stroke="#37504b"/><text fill="#b3c4be" x="0" y="'+(y(i)+4)+'" font-size="10">'+i+'</text>';
- paths.slice(0,t+1).forEach(([b,p],i)=>{let X=26+i*51;
- if(i)s+='<path stroke="#c1f57c" stroke-width="1.5" stroke-dasharray="3 4" d="M'+(X-51)+' '+y(paths[i-1][0])+' L'+X+' '+y(b)+'"/>';
- s+='<g opacity="'+(i===t?1:.45)+'"><rect x="'+(X-13)+'" y="'+(y(p)-2.5)+'" width="26" height="5" rx="2" fill="#fff"/><circle cx="'+X+'" cy="'+y(b)+'" r="5.5" stroke="#162d2c" fill="#c1f57c"/></g><text x="'+X+'" y="213" fill="#b3c4be" font-size="11" text-anchor="middle">'+i+'</text>'});
- $('replay').innerHTML=s;
-}
-function play(p){clearInterval(timer);patch=p;if(matchMedia('(prefers-reduced-motion: reduce)').matches){t=6;draw();return}t=0;draw();timer=setInterval(()=>{t++;draw();if(t===6)clearInterval(timer)},430)}
-$('play').onclick=()=>play(patch);$('orig').onclick=()=>play(0);$('repair').onclick=()=>play(1);$('time').oninput=e=>{clearInterval(timer);t=+e.target.value;draw()};draw();
-const names=['Q replay','Imagined Q','Learned MPC','Known MPC','Joint MPC'];
-function pick(n){
- [...$('budgets').children].forEach(b=>b.setAttribute('aria-pressed',+b.textContent===n));
- const sets=names.map(name=>data.r.filter(r=>r.episodes===n&&r.method===name)),means=sets.map(s=>avg(s.map(r=>r.hit_rate)));
- $('bars').innerHTML=names.map((name,i)=>'<div class="metric"><span>'+name+'</span><div class="track"><div class="bar" style="width:'+pct(means[i])+'"></div></div><b>'+pct(means[i])+'</b></div>').join('');
- $('stats').innerHTML=sets.map((s,i)=>'<tr><td>'+names[i]+'</td><td>'+(100*Math.sqrt(s.reduce((a,b)=>a+(b.hit_rate-means[i])**2,0)/(s.length-1))).toFixed(1)+'</td><td>'+s[0].q_updates+'</td><td>'+avg(s.map(r=>r.model_calls_per_move)).toFixed(1)+'</td></tr>').join('');
- $('cost').textContent=n*6+' real steps per log. Learned MPC used '+avg(sets[2].map(r=>r.model_calls_per_move)).toFixed(1)+' model calls per move. Known MPC uses the true rules.';
- $('gap').textContent='Split vs joint · '+((means[2]-means[4])*100+1e-9).toFixed(1)+' pp';
- $('lesson').textContent='The split model beat the joint model in '+sets[2].filter((r,i)=>r.hit_rate>sets[4][i].hit_rate).length+' of 20 paired runs at this budget. The gap is measured in percentage points.';
-}
-for(let n of [2,8,32,128,512]){let b=document.createElement('button');b.textContent=n;b.onclick=()=>pick(n);$('budgets').append(b)}pick(8);
-for(let v of ['joint','split','true ball','true paddle','both true']){let g=data.d.filter(r=>r.variant===v);$('repairs').innerHTML+='<tr><td>'+v+'</td><td>'+pct(avg(g.map(r=>r.exact_next)))+'</td><td>'+pct(avg(g.map(r=>r.hit_rate)))+'</td></tr>'}
-for(let [id,key] of [['csv','r'],['diag','d']]){let s=data[key+'Raw'];$(id).href=URL.createObjectURL(new Blob([s],{type:'text/csv'}))}
+const DATA=__DATA__;
 const papers=[
 ['Dreamer','1912.01603','Compact recurrent state with stochastic variables','Latent dynamics and rewards, with image reconstruction during learning','Agent actions','Train an actor and critic on imagined trajectories.'],
 ['IRIS','2209.00588','Discrete image tokens','A transformer predicts future tokens, rewards and episode endings.','Game actions','Train a policy in the learned simulator.'],
@@ -75,6 +156,130 @@ const papers=[
 ['LeWorldModel','2603.19312','Embeddings learned end to end from pixels','Predict the next embedding with a regularizer that encourages a Gaussian distribution.','Candidate controls','Plan in the learned embedding space.'],
 ['V-JEPA 2-AC','2506.09985','Pretrained video features','Predict future features after action-conditioned post-training.','Robot controls and state','Plan robot actions toward visual goals.']
 ];
-function read(i){let p=papers[i];[...$('models').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));$('paper').innerHTML='<h3>'+p[0]+'</h3><dl>'+['01 · What is the state?','02 · What does it predict?','03 · How do actions enter?','04 · Who decides?'].map((q,j)=>'<dt>'+q+'</dt><dd>'+p[j+2]+'</dd>').join('')+'</dl><a href="https://arxiv.org/abs/'+p[1]+'">Read the paper</a>'}
-papers.forEach((p,i)=>{let b=document.createElement('button');b.textContent=p[0];b.onclick=()=>read(i);$('models').append(b)});read(0);
-</script></html>
+const $=id=>document.getElementById(id);
+const names=['Model-free RL','Model-based RL','Known MPC','Learned MPC','Joint MPC','Edge practice'];
+const colors=['#b45320','#3054c4','#79549b','#007463','#976a10','#49748a'];
+const pct=n=>(n+1e-9).toFixed(1)+'%';
+const press=(el,yes)=>el.setAttribute('aria-pressed', String(yes));
+const options=(el,items)=>items.forEach(([value,label])=>el.add(new Option(label,value)));
+const trigger=(el,fn)=>el.addEventListener('click',fn);
+const seeds=Object.keys(DATA.runs);
+const sizes=Object.keys(DATA.curve).map(Number);
+const labels=['State · What can it see?','Prediction · What does it estimate?','Action · What can it try?','Decision · How does it choose?'];
+const visible='Ball lane, direction, paddle lane and moves left. Direction tells it where the ball goes next.';
+const moves='Move up, move down or stay. Each choice affects the paddle. The ball keeps moving on its own.';
+const split='Two learned tables predict ball motion and paddle motion separately. An unknown component stays still in the prediction.';
+const search='Try every remaining move sequence, take the first step of a winning plan and repeat. If all moves look equally good, prefer staying still.';
+const dials=[
+ [visible,'A score for each move, learned from past rewards. It does not predict the next positions.',moves,'Look up the scores learned from real rounds and their replays. Pick the highest.'],
+ [visible,split,'During extra practice it tries random moves inside the learned model. Each simulated round begins at a recorded starting position.','Look up the scores learned from real and imagined rounds. The simulator is only needed during practice.'],
+ [visible,'The exact next position and direction using the supplied rules, including wall bounces.',moves,search],
+ [visible,split,moves,search],
+ [visible,'One table predicts everything at once. It needs up to 432 entries. Separate tables need only 43.','Each choice needs a matching entry for both the ball and the paddle. Missing combinations appear to freeze them both.',search],
+ [visible,split,'In its last practice round it visits the nearer wall and reverses. During testing the three moves stay the same.',search]
+];
+for(const [group,list,offset] of [['MiniPong',names,0],['Published models',papers.map(p=>p[0]),6]]){
+ const el=document.createElement('optgroup');el.label=group;
+ list.forEach((name,i)=>el.append(new Option(name,i+offset)));$('design').append(el)
+}
+function explain(){
+ const i=+$('design').value, paper=papers[i-6], values=paper?paper.slice(2):dials[i];
+ $('paperInfo').innerHTML=labels.map((q,j)=>'<div><b>'+q+'</b><p>'+values[j]+'</p></div>').join('');
+ $('source').innerHTML=paper?'<a href="https://arxiv.org/abs/'+paper[1]+'">Read the original paper</a>':'<a href="#replays">Watch all six policies</a>';
+}
+$('design').onchange=explain;explain();
+
+// Replay exact recorded actions. Only the drawing between adjacent ticks is interpolated.
+const examples=[[1000,6],[1093,7],[1000,3]];
+let seed=1000,start=6,frame=0,animation=null;
+options($('seed'),seeds.map(s=>[s,s]));options($('start'),DATA.starts.map((_,i)=>[i+1,String(i+1).padStart(2,'0')]));
+$('courts').innerHTML=names.map((name,i)=>'<article class="court"><div class="row"><b>'+name+'</b><output id="out'+i+'"></output></div><svg viewBox="0 0 340 174" role="img" aria-label="'+name+' playing MiniPong" id="court'+i+'"></svg><div class="caption" id="lanes'+i+'"></div></article>').join('');
+const boards=names.map((_,i)=>[$('court'+i),$('out'+i),$('lanes'+i)]);
+function trace(seed,start,i){
+ const pos=start-1;
+ return [DATA.balls[pos].split('').map(Number),[DATA.starts[pos],...DATA.runs[seed][i].slice(pos*6,pos*6+6).split('').map(Number)]];
+}
+const X=t=>30+48*t,Y=n=>155-17*n;
+const grid=Array.from({length:9},(_,n)=>'<path d="M21 '+Y(n)+'H332" stroke="#33534d"/><text x="1" y="'+(Y(n)+4)+'" fill="#bad0c8" font-size="11">'+n+'</text>').join('')+'<path d="M21 8H332M21 164H332" stroke="#7f9c91" stroke-width="2"/>';
+let paths=[];
+function draw(){
+ const k=Math.floor(frame),frac=frame-k;
+ const at=arr=>arr[k]+frac*((arr[k+1]??arr[k])-arr[k]);
+ $('tick').value=k;$('clock').textContent='Move '+k+' of 6';
+ $('play').textContent=animation!==null?'Pause':k===6?'Replay':'Play all';
+ boards.forEach(([svg,status,info],i)=>{
+   const [ball,pad]=paths[i],caught=ball[6]===pad[6];
+   const points=ball.slice(0,k+1).map((v,j)=>X(j)+','+Y(v)).concat(X(frame)+','+Y(at(ball))).join(' ');
+   svg.innerHTML=grid+'<polyline fill="none" points="'+points+'" stroke="#bbea81" stroke-width="1.6" stroke-dasharray="4 5" opacity=".7"/><rect x="322" width="7" rx="3.5" height="16" fill="#fff" y="'+(Y(at(pad))-8)+'"/><circle cx="'+X(frame)+'" cy="'+Y(at(ball))+'" r="5.7" fill="#c5ef84" stroke="#10322f"/>';
+   status.textContent=k===6?(caught?'Caught':'Missed'):k===0?'Ready':pad[k]===pad[k-1]?'Stay':pad[k]>pad[k-1]?'Up':'Down';
+   status.style.color=k!==6?'#c8dcd5':caught?'#c5ef84':'#ffba95';
+   info.innerHTML='<span>Ball '+ball[k]+'</span><span>Paddle '+pad[k]+'</span>';
+ });
+}
+function pause(){if(animation!==null)cancelAnimationFrame(animation);animation=null}
+function play(){
+ if(animation!==null){pause();draw();return}
+ if(frame>=6)frame=0;
+ const origin=performance.now()-frame*700;
+ function step(now){
+   frame=Math.max(0,Math.min(6,(now-origin)/700));
+   animation=frame<6?requestAnimationFrame(step):null;
+   draw()
+ }
+ animation=requestAnimationFrame(step);draw()
+}
+function loadCase(s,n){
+ pause();seed=+s;start=+n;frame=0;$('seed').value=seed;$('start').value=start;
+ paths=names.map((_,i)=>trace(seed,start,i));
+ const demo=examples.findIndex(x=>x[0]===seed&&x[1]===start);
+ ['sampleA','sampleB','sampleC'].forEach((id,i)=>press($(id),demo===i));
+ $('story').textContent=['Compare the first two paddles when the ball bounces.','Watch the two RL agents. Here, the extra simulated practice hurt.','Compare learned MPC with edge practice. The first planner has never seen the paddle go from lane 7 to 8.'][demo]||'All six agents see the same ball. Only the last position counts.';
+ draw()
+}
+['sampleA','sampleB','sampleC'].forEach((id,i)=>trigger($(id),()=>{loadCase(...examples[i]);play()}));
+$('seed').onchange=()=>loadCase($('seed').value,start);
+$('start').onchange=()=>loadCase(seed,$('start').value);
+$('tick').oninput=()=>{pause();frame=+$('tick').value;draw()};
+trigger($('play'),play);loadCase(seed,start);
+
+// The main bars and the learning curve use the same 100 seeds.
+function bars(field,scale){
+ return DATA.summary.map((s,i)=>'<div class="barRow"><span>'+names[i]+'</span><div class="bar"><i style="--c:'+colors[i]+';width:'+s[field]/scale*100+'%"></i></div><strong>'+(field==='catch'?pct(s.catch):s.calls.toFixed(1))+'</strong></div>').join('')
+}
+$('rates').innerHTML=bars('catch',100);$('cost').innerHTML=bars('calls',45);
+const [free,based,known,learned,joint,edge]=DATA.summary;
+$('takeaway').innerHTML='<strong>Imagined practice added '+(based.wins-free.wins)+' catches</strong> across 1,600 attempts. Learned MPC caught '+pct(learned.catch)+' but needed '+learned.calls.toFixed(1)+' predictions per move. Practicing the edge raised that catch rate to '+pct(edge.catch)+'.';
+const enabled=[true,true,true,true,true];let selected=8;
+function graph(){
+ const w=Math.max(300,Math.min(880,$('curve').clientWidth||680)),H=285;
+ $('curve').setAttribute('viewBox','0 0 '+w+' '+H);
+ const x=i=>48+(w-80)*i/4,y=v=>226-2.02*v;
+ let g='<g font-size="13" font-family="system-ui" fill="#475e5c">';
+ for(let n=0;n<=100;n+=25)g+='<text x="39" y="'+(y(n)+4)+'" text-anchor="end">'+n+'%</text><path d="M48 '+y(n)+'H'+(w-24)+'" stroke="#ccd6cf"/>';
+ sizes.forEach((n,i)=>{
+  g+='<text x="'+x(i)+'" y="249" text-anchor="middle">'+(6*n).toLocaleString('en-US')+'</text>';
+  if(n===selected)g+='<path d="M'+x(i)+' 15V226" stroke="#7e918d" stroke-dasharray="4 4"/>';
+ });
+ g+='<text x="'+(w/2)+'" y="278" text-anchor="middle">Real practice moves</text></g>';
+ for(const i of [2,3,4,0,1]){
+   if(!enabled[i])continue;
+   const coords=sizes.map((n,j)=>[x(j),y(DATA.curve[n][i].catch)]);
+   g+='<polyline points="'+coords.map(p=>p.join(',')).join(' ')+'" stroke="'+colors[i]+'" fill="none" stroke-width="2.8" stroke-dasharray="'+['none','none','3 4','none','8 4'][i]+'"/>';
+   coords.forEach(([a,b],j)=>{g+='<circle cx="'+a+'" cy="'+b+'" r="'+(sizes[j]===selected?5:3.5)+'" fill="'+colors[i]+'" stroke="#faf9f4"><title>'+names[i]+' · '+pct(DATA.curve[sizes[j]][i].catch)+'</title></circle>'})
+ }
+ $('curve').innerHTML=g;
+ $('budgetText').textContent='At '+(6*selected).toLocaleString('en-US')+' practice moves, '+DATA.curve[selected].map((s,i)=>enabled[i]?names[i]+' '+pct(s.catch):'').filter(Boolean).join(' · ')+'.';
+}
+names.slice(0,5).forEach((name,i)=>{
+ let b=document.createElement('button');b.textContent=name;b.style.setProperty('--c',colors[i]);press(b,true);
+ trigger(b,()=>{if(enabled[i]&&enabled.filter(Boolean).length===1)return;enabled[i]=!enabled[i];press(b,enabled[i]);graph()});$('keys').append(b)
+});
+function setBudget(n){selected=n;[...$('budgets').children].forEach((el,i)=>press(el,sizes[i]===n));graph()}
+sizes.forEach(n=>{let b=document.createElement('button');b.textContent=(6*n).toLocaleString('en-US')+' moves';trigger(b,()=>setBudget(n));$('budgets').append(b)});
+setBudget(8);window.addEventListener('resize',graph);
+$('tHead').innerHTML='<tr><th>Policy</th>'+sizes.map(n=>'<th>'+n*6+'</th>').join('')+'</tr>';
+$('tBody').innerHTML=names.map((name,i)=>'<tr><td>'+name+'</td>'+sizes.map(n=>'<td>'+(i===5?(n===8?pct(edge.catch):'—'):pct(DATA.curve[n][i].catch))+'</td>').join('')+'</tr>').join('');
+const table=['method,budget_moves,observed_training_moves,catches,attempts,catch_percent,sd_points,predictions_per_move'];
+sizes.forEach(n=>(n===8?DATA.summary:DATA.curve[n]).forEach((s,i)=>table.push([names[i],n*6,i===2?0:n*6,s.wins,1600,s.catch,s.sd,s.calls].join(','))));
+for(const [el,csv] of [['agg',table.join('\n')],['raw',DATA.csv]])$(el).href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+</script></body></html>

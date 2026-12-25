@@ -1,35 +1,47 @@
 # Experiment 01 · MiniPong
 
-**Question.** How much does the way a model stores transitions affect a planner with a small amount of experience?
+**When does imagining help you catch a ball?**
 
-**Primary comparison.** Hold the random training log, reward, search algorithm and starting states fixed. Change how the learned dynamics represent a transition. This is an exploratory pilot.
+Use [the interactive viewer](../../docs/index.html) or run [the notebook](Atlas_01.ipynb) on CPU. The four primary methods and two variations are explained in the [project overview](../../README.md).
 
-## Task
+## Protocol
 
-The state contains ticks remaining, ball lane, direction and paddle lane. The ball moves one lane per tick and bounces at 0 and 8. The paddle moves by −1, 0 or +1 within those bounds. A catch earns one point when the two lanes coincide after exactly six ticks. Earlier contact has no effect.
+The agent observes time left, ball lane, ball direction and paddle lane. The ball advances one lane per turn and reverses at 0 and 8. The paddle moves by −1, 0 or +1. Only a lane match after six moves earns a point.
 
-We reserve one of five initial paddle positions per ball phase. That gives 64 training starts and 16 fixed test starts, all solvable. Later states can overlap. For each seed from 0 to 19, we collect 512 episodes with uniformly random training starts and actions. Smaller budgets take prefixes of that same log.
+We hold out one of five paddle positions for each of 16 ball phases. That leaves 64 training starts and 16 test starts. Later states can overlap. Each training log samples starts and actions uniformly with replacement. For each of 100 seeds (1000–1099), the smaller budgets use prefixes of the same random log.
 
-## What the agents know
+| CSV label | Viewer label | How the policy works |
+|---|---|---|
+| Q replay | Model-free RL | Process real episodes backward, then replay four episodes per logged episode with replacement. |
+| Imagined Q | Model-based RL | Replace the extra replay with fresh random actions simulated from the same sampled starts. |
+| Known MPC | Known MPC | Search to the deadline with the true transition function. No training data required. |
+| Learned MPC | Learned MPC | Learn ball motion by phase and paddle motion by lane and action, then plan. |
+| Joint MPC | Joint MPC | Replace the two tables (16 + 27 keys) with one table (16 × 9 × 3 keys). |
+| Boundary MPC | Edge practice | Replace the eighth round with a trip toward the nearer wall and back toward the center. On a tie, head toward lane 8. Keep the original starting state. |
 
-* **Q replay** processes each real episode backward and replays four additional episodes per logged episode with replacement. The learning rate and discount are both 1.
-* **Imagined Q** replaces the extra replay with random rollouts from the split model. It samples the same logged starts for these updates. Both Q tables start at zero and choose to stay still on every unseen initial state.
-* **Learned MPC** stores ball motion by phase and paddle motion by lane and action. It has 16 + 27 possible keys. It searches to the deadline, executes one action and replans. Identical states share a cached value within each decision.
-* **Joint MPC** uses the same search with one lookup table indexed by phase, paddle lane and action. It has 16 × 9 × 3 possible keys.
-* **Known MPC** uses the true simulator as an upper bound.
+The learned tables assume an unknown component stays still. Both Q tables start at zero and use learning rate and discount 1. They make 240 updates each in the eight-round test. All agents break ties in order of staying still, moving down, then moving up. Both Q agents stay still on the first move of every unseen start. The three regular planners and the edge variant cache identical futures within each decision.
 
-All methods know the clock and reward. Unknown transitions keep the missing component unchanged. The joint model keeps both components unchanged for a missing key. Ties favor staying, then moving toward lane 0. These choices affect performance.
+## Run the experiment
 
-## Audit the result
+From this directory with Python 3.12 and the standard library, run the following commands. They regenerate the CSVs and the self-contained page.
 
-[results.csv](results.csv) contains 500 rows covering 20 seeds, five budgets and five methods. Each row averages 16 starts. Read `held_out_hits` as a 16-character string in the order returned by `starts()`. The viewer reports sample standard deviation across the 20 training logs. The fixed starts repeat, so those outcomes are paired.
+```sh
+python followup.py
+python sweep.py
+python build.py
+python -m unittest -v
+```
 
-[diagnostics.csv](diagnostics.csv) contains 100 rows at eight episodes. We replace the learned ball rule, paddle rule or both with ground truth. Next-state accuracy weights all 432 possible keys equally. Catch rate uses the 16 reserved starts. The repairs use privileged information and are excluded from benchmark scores.
+Open `docs/index.html` from the repository root. The template is [page.tpl](page.tpl). The builder checks each replay against the recorded catch bits. The viewer only needs the generated HTML, which is also the GitHub Pages entry point for the `main` branch and `/docs` folder.
 
-The replay uses seed 0 and the third held-out start, `TEST[2]`. It corrects one paddle entry. The diagnostic table replaces an entire rule. [The tests](test_atlas.py) check the split, dynamics, oracle, logged transitions, planning cost, Q updates and replay intervention.
+## Read the data
 
-## Run or extend
+- [followup.csv](followup.csv) has six policies × 100 seeds at eight rounds. The first four are the primary comparison.
+- [budgets.csv](budgets.csv) has five policies × five budgets × 100 seeds. Edge practice was only tested at 48 moves. Known MPC repeats as a ceiling and uses zero training steps.
+- [results.csv](results.csv) and [diagnostics.csv](diagnostics.csv) preserve the original 20-seed pilot. Run `python atlas.py` to regenerate them. The pilot is separate from the main charts.
 
-Open [the notebook](Atlas_01.ipynb) for a guided walkthrough. To run the scripts, follow the [root instructions](../../README.md#reproduce-the-experiment). [atlas.py](atlas.py) writes both CSVs. [build.py](build.py) embeds the results and recorded traces in [the template](page.tpl) to produce the standalone viewer.
+Each row ends in 16 hit bits in test-start order. Read them as text to keep leading zeros. The replay UI numbers starts from 1. Each seed is one paired comparison. The 1,600 attempts reuse the same 16 starts.
 
-**Next question.** At a fixed 48-step budget, does choosing one episode to explore boundary moves improve catch rate on fresh seeds? Decide how to choose that episode before collecting the new logs.
+Imagined practice gained 3.44 percentage points over replay (approximate 95% interval +2.42 to +4.46). Across seeds it won 43 times, tied 54 times and lost 3 times. Edge practice gained 4.19 points over learned MPC (+2.26 to +6.11). Intervals use the paired mean plus or minus 1.96 standard errors across training seeds. They describe variation on this fixed test set.
+
+The graphs measure real data use and predicted transitions per move. They do not measure latency or memory. The two RL agents still need a table lookup at test time. The eight papers in the reading guide have no benchmark scores here.
