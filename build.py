@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from statistics import mean, stdev
 
-from atlas import (
+from pong import (
     BUDGETS,
     MAIN_ROUNDS,
     SEEDS,
@@ -89,7 +89,7 @@ def build():
     }
     page = (HERE / "page.tpl").read_text(encoding="utf8")
     assert page.count("__DATA__") == 1
-    out = HERE.parents[1] / "docs"
+    out = HERE / "docs"
     out.mkdir(exist_ok=True)
     (out / "index.html").write_text(
         page.replace("__DATA__", json.dumps(data, separators=(",", ":"))),

@@ -1,4 +1,4 @@
-"""Atlas 01. A single interception in nine lanes. Python standard library only."""
+"""Pong. A single interception in nine lanes. Python standard library only."""
 
 import csv
 import random

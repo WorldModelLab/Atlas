@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Watch six MiniPong policies play the same ball. Compare learning from replay, simulated practice and planning.">
-<title>When does imagining help you catch a ball? · World Model Atlas</title>
+<meta name="description" content="Watch six Pong policies play the same ball. Compare learning from replay, simulated practice and planning.">
+<title>Pong · World Model Lab</title>
 <style>
 :root{--ink:#132e2c;--dim:#475e5c;--blue:#244bba;--paper:#faf9f4;--line:#ced8d1;--green:#c5ef84;--night:#10322f}
 *{box-sizing:border-box}
@@ -73,10 +73,10 @@ td,th{padding:10px 5px;border-bottom:1px solid var(--line)}td:first-child,th:fir
 </head>
 <body>
 <main>
-<header><div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M2 21 10 11 18 19 26 8" fill="none" stroke="#234cb5" stroke-width="2.5"/><circle cx="26" cy="8" r="4" fill="#234cb5"/><path d="M16 25h12" stroke="#173534" stroke-width="4"/></svg>World Model Atlas</div>
+<header><div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M2 21 10 11 18 19 26 8" fill="none" stroke="#234cb5" stroke-width="2.5"/><circle cx="26" cy="8" r="4" fill="#234cb5"/><path d="M16 25h12" stroke="#173534" stroke-width="4"/></svg>World Model Lab</div>
 <nav><a href="#methods">Methods</a><a href="#benchmark">Benchmark</a><a href="#replays">Replays</a><a href="#results">Graphs</a></nav></header>
 <section id="methods">
-<div class="label">Experiment 01 &nbsp; / &nbsp; MiniPong</div>
+<div class="label">Pong</div>
 <h1>When does imagining<br> help you <em>catch a ball?</em></h1>
 <p class="lead">A paddle has six moves to meet a bouncing ball. Four agents play. Two learn which move to make through reinforcement learning (RL). Two use model predictive control (MPC) to plan before each move.</p>
 <div class="grid">
@@ -110,7 +110,7 @@ td,th{padding:10px 5px;border-bottom:1px solid var(--line)}td:first-child,th:fir
 <div class="grid"><article><h3>Joint MPC</h3><p>Learned MPC remembers ball and paddle motion separately. Joint MPC stores the whole situation together. A move learned with the ball in lane 3 may be missing when the ball is in lane 4.</p></article>
 <article><h3>Edge practice</h3><p>Only the final practice round changes. The paddle starts in the same place, visits the nearest wall, then turns back. Can it learn a rare move without taking extra steps?</p></article></div>
 <details><summary>Four dials for reading a model</summary>
-<p>Choose a method and ask four questions about it. The eight published systems below are reading examples. Only the six MiniPong policies appear in the tests.</p>
+<p>Choose a method and ask four questions about it. The eight published systems below are reading examples. Only the six Pong policies appear in the tests.</p>
 <label for="design">Method </label><select id="design"></select><div id="paperInfo"></div><div id="source"></div></details>
 </section>
 <section id="replays"><div class="label">Recorded play</div><h2>Watch the same ball six ways</h2>
@@ -142,7 +142,7 @@ td,th{padding:10px 5px;border-bottom:1px solid var(--line)}td:first-child,th:fir
 <div class="scroll"><table><thead id="tHead"></thead><tbody id="tBody"></tbody></table></div>
 <p class="small" style="margin-top:12px">Columns show real practice moves. Known MPC always uses the exact rules. Edge practice was tested only at 48 moves. For a simple baseline, a paddle that never moves catches one of the 16 starts (6.25%). The same starts recur, so the 1,600 attempts per method represent 100 training runs. The results apply to this small, fully visible task.</p><div class="downloads"><a id="raw" download="followup.csv">Per-run results CSV</a><a id="agg" download="summary.csv">Graph data CSV</a></div>
 </details></section>
-<footer><span>World Model Lab · MiniPong</span><a href="#methods">Back to methods</a></footer>
+<footer><span>World Model Lab · Pong</span><a href="#methods">Back to methods</a></footer>
 </main>
 <script>
 const DATA=__DATA__;
@@ -178,7 +178,7 @@ const dials=[
  [visible,'One table predicts everything at once. It needs up to 432 entries. Separate tables need only 43.','Each choice needs a matching entry for both the ball and the paddle. Missing combinations appear to freeze them both.',search],
  [visible,split,'In its last practice round it visits the nearer wall and reverses. During testing the three moves stay the same.',search]
 ];
-for(const [group,list,offset] of [['MiniPong',names,0],['Published models',papers.map(p=>p[0]),6]]){
+for(const [group,list,offset] of [['Pong',names,0],['Published models',papers.map(p=>p[0]),6]]){
  const el=document.createElement('optgroup');el.label=group;
  list.forEach((name,i)=>el.append(new Option(name,i+offset)));$('design').append(el)
 }
@@ -193,7 +193,7 @@ $('design').onchange=explain;explain();
 const examples=[[1000,6],[1093,7],[1000,3]];
 let seed=1000,start=6,frame=0,animation=null;
 options($('seed'),seeds.map(s=>[s,s]));options($('start'),DATA.starts.map((_,i)=>[i+1,String(i+1).padStart(2,'0')]));
-$('courts').innerHTML=names.map((name,i)=>'<article class="court"><div class="row"><b>'+name+'</b><output id="out'+i+'"></output></div><svg viewBox="0 0 340 174" role="img" aria-label="'+name+' playing MiniPong" id="court'+i+'"></svg><div class="caption" id="lanes'+i+'"></div></article>').join('');
+$('courts').innerHTML=names.map((name,i)=>'<article class="court"><div class="row"><b>'+name+'</b><output id="out'+i+'"></output></div><svg viewBox="0 0 340 174" role="img" aria-label="'+name+' playing Pong" id="court'+i+'"></svg><div class="caption" id="lanes'+i+'"></div></article>').join('');
 const boards=names.map((_,i)=>[$('court'+i),$('out'+i),$('lanes'+i)]);
 function trace(seed,start,i){
  const pos=start-1;

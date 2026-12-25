@@ -5,14 +5,14 @@ import json
 import re
 import unittest
 
-from atlas import TEST, episode, hit
+from pong import TEST, episode, hit
 from build import HERE, METHODS
 
 
 class ViewerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.page = (HERE.parents[1] / "docs" / "index.html").read_text(encoding="utf8")
+        cls.page = (HERE / "docs" / "index.html").read_text(encoding="utf8")
         cls.data = json.JSONDecoder().raw_decode(cls.page.split("const DATA=", 1)[1])[0]
 
     def test_page_structure(self):

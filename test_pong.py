@@ -1,6 +1,6 @@
 import unittest
 
-from atlas import (
+from pong import (
     SEEDS,
     TEST,
     TRAIN,
